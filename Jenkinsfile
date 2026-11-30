@@ -8,17 +8,19 @@ pipeline {
         EC2_USER = "ubuntu"  // Change if using ubuntu user
         APP_PORT = "8080"
     }
-    
+    tools {
+        maven 'maven-version'   // Must match the Name in Global Tool Configuration exactly
+    }
     stages {
         
         // STAGE 1: Build the JAR file using Maven
         stage('Build with Maven') {
+           stage('Build with Maven') {
             steps {
                 echo 'Building JAR file with Maven...'
-                withMaven(maven: 'maven-version') {
-                    sh 'mvn clean package -DskipTests'
-                }
+                sh 'mvn clean package -DskipTests'
             }
+        }
         }
         
         // STAGE 2: Build Docker image and push to Docker Hub
