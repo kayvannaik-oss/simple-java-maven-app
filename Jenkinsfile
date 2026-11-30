@@ -2,25 +2,25 @@ pipeline {
     agent any
     
     environment {
-        DOCKER_IMAGE = "kaydocker143/my-app"  // Change this to your Docker Hub repo
+        DOCKER_IMAGE = "kaydocker143/my-app"
         DOCKER_TAG = "${BUILD_NUMBER}"
         EC2_HOST = "54.234.92.12"
-        EC2_USER = "ubuntu"  // Change if using ubuntu user
+        EC2_USER = "ubuntu"
         APP_PORT = "8080"
     }
+    
     tools {
-        maven 'maven-version'   // Must match the Name in Global Tool Configuration exactly
+        maven 'maven-version'
     }
+    
     stages {
         
         // STAGE 1: Build the JAR file using Maven
         stage('Build with Maven') {
-           stage('Build with Maven') {
             steps {
                 echo 'Building JAR file with Maven...'
                 sh 'mvn clean package -DskipTests'
             }
-        }
         }
         
         // STAGE 2: Build Docker image and push to Docker Hub
@@ -54,7 +54,7 @@ pipeline {
                         passwordVariable: 'DOCKER_PASS'
                     ),
                     sshUserPrivateKey(
-                        credentialsId: 'EC2-SSH-Key',  // You need to add this SSH key credential in Jenkins
+                        credentialsId: 'EC2-SSH-Key',
                         keyFileVariable: 'SSH_KEY',
                         usernameVariable: 'SSH_USER'
                     )
