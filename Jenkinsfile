@@ -8,7 +8,7 @@ pipeline {
         EC2_USER = "ubuntu"
         APP_PORT = "8080"
         GIT_REPO = "https://github.com/kayvannaik-oss/simple-java-maven-app.git"
-        GIT_BRANCH = "ec2-deploy"
+        GIT_BRANCH = "${env.BRANCH_NAME ?: 'complete-deployment'}"
     }
 
     tools {
@@ -17,7 +17,6 @@ pipeline {
 
     stages {
 
-        // Guard: skip if the last commit was our own version bump (loop prevention)
         stage('Loop Guard') {
             steps {
                 script {
@@ -31,14 +30,9 @@ pipeline {
             }
         }
 
-        // STAGE 1: Bump pom version, commit+push, then build JAR
         stage('Build with Maven') {
             steps {
-                withCredentials([usernamePassword(
-                    credentialsId: 'GitHub-Creds',
-                    usernameVariable: 'GIT_USER',
-                    passwordVariable: 'GIT_PASS'
-                )]) {
+                withCredentials([string(credentialsId: 'github-pat', variable: 'GIT_PAT')]) {
                     sh '''
                         mvn versions:set -DnextSnapshot=true -DgenerateBackupPoms=false
                         mvn versions:commit -DgenerateBackupPoms=false
@@ -48,8 +42,7 @@ pipeline {
                         git add pom.xml
                         git commit -m "chore: bump version [skip ci] Jenkins #${BUILD_NUMBER}" || echo "No version change to commit"
 
-                        git -c credential.helper='!f() { echo "username=$GIT_USER"; echo "password=$GIT_PASS"; }; f' \
-                            push origin HEAD:${GIT_BRANCH}
+                        git push https://x-access-token:${GIT_PAT}@github.com/kayvannaik-oss/simple-java-maven-app.git HEAD:${GIT_BRANCH}
                     '''
                 }
 
@@ -58,7 +51,6 @@ pipeline {
             }
         }
 
-        // STAGE 2: unchanged
         stage('Build & Push Docker Image') {
             steps {
                 echo 'Logging into Docker Hub...'
@@ -74,7 +66,6 @@ pipeline {
             }
         }
 
-        // STAGE 3: Deploy via docker compose
         stage('Deploy to EC2') {
             steps {
                 echo 'Deploying to EC2 instance...'
