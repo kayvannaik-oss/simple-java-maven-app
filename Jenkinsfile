@@ -7,7 +7,6 @@ pipeline {
         EC2_HOST = "54.89.169.194"
         EC2_USER = "ubuntu"
         APP_PORT = "8080"
-        GIT_REPO = "https://github.com/kayvannaik-oss/simple-java-maven-app.git"
         GIT_BRANCH = "${env.BRANCH_NAME ?: 'complete-deployment'}"
     }
 
@@ -17,40 +16,15 @@ pipeline {
 
     stages {
 
-        stage('Loop Guard') {
-            steps {
-                script {
-                    def lastMsg = sh(returnStdout: true, script: 'git log -1 --pretty=%B').trim()
-                    if (lastMsg.contains('chore: bump version')) {
-                        echo 'Version-bump commit detected — skipping pipeline to avoid loop.'
-                        currentBuild.result = 'SUCCESS'
-                        error('SKIP_BUILD')
-                    }
-                }
-            }
-        }
-
+        // STAGE 1: Build the JAR (no git, no version bump)
         stage('Build with Maven') {
             steps {
-                withCredentials([string(credentialsId: 'github-pat', variable: 'GIT_PAT')]) {
-                    sh '''
-                        mvn versions:set -DnextSnapshot=true -DgenerateBackupPoms=false
-                        mvn versions:commit -DgenerateBackupPoms=false
-
-                        git config user.email "jenkins@ci.local"
-                        git config user.name  "Jenkins CI"
-                        git add pom.xml
-                        git commit -m "chore: bump version [skip ci] Jenkins #${BUILD_NUMBER}" || echo "No version change to commit"
-
-                        git push https://x-access-token:${GIT_PAT}@github.com/kayvannaik-oss/simple-java-maven-app.git HEAD:${GIT_BRANCH}
-                    '''
-                }
-
                 echo 'Building JAR file with Maven...'
                 sh 'mvn clean package -DskipTests'
             }
         }
 
+        // STAGE 2: Build & push Docker image (unchanged)
         stage('Build & Push Docker Image') {
             steps {
                 echo 'Logging into Docker Hub...'
@@ -66,6 +40,7 @@ pipeline {
             }
         }
 
+        // STAGE 3: Deploy via docker compose on EC2 (unchanged)
         stage('Deploy to EC2') {
             steps {
                 echo 'Deploying to EC2 instance...'
