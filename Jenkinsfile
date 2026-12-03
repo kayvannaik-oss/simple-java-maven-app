@@ -32,7 +32,7 @@ pipeline {
 
         stage('Build with Maven') {
             steps {
-                withCredentials([string(credentialsId: 'github-token', variable: 'GIT_PAT')]) {
+                withCredentials([string(credentialsId: 'github-pat', variable: 'GIT_PAT')]) {
                     sh '''
                         mvn versions:set -DnextSnapshot=true -DgenerateBackupPoms=false
                         mvn versions:commit -DgenerateBackupPoms=false
