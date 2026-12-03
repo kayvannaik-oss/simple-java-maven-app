@@ -4,7 +4,7 @@ pipeline {
     environment {
         DOCKER_IMAGE = "kaydocker143/my-app"
         DOCKER_TAG = "${BUILD_NUMBER}"
-        EC2_HOST = "54.234.92.12"
+        EC2_HOST = "54.89.169.194"
         EC2_USER = "ubuntu"
         APP_PORT = "8080"
     }
